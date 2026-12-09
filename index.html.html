@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>กินอะไรดี? - สุ่มอาหารตามสั่ง & ก๋วยเตี๋ยว</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #ff5722;
+            --primary-dark: #e64a19;
+            --secondary: #ffb300;
+            --bg: #fff8f0;
+            --card: #ffffff;
+            --text: #2d3436;
+            --muted: #636e72;
+        }
+        * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+        body {
+            margin: 0; padding: 20px;
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            color: var(--text);
+        }
+        .container {
+            background: var(--card);
+            width: 100%; max-width: 480px;
+            border-radius: 24px;
+            padding: 28px 24px;
+            box-shadow: 0 15px 35px rgba(255, 87, 34, 0.15);
+            text-align: center;
+            position: relative;
+        }
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px;
+        }
+        .icon-btn {
+            background: #f1f2f6; border: none; border-radius: 12px;
+            padding: 8px 12px; cursor: pointer; font-size: 0.9rem;
+            font-weight: 600; color: var(--text); transition: 0.2s;
+        }
+        .icon-btn:hover { background: #dfe4ea; }
+        h1 { margin: 0 0 6px; font-size: 1.8rem; color: var(--primary); }
+        p.subtitle { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+        
+        /* Tabs */
+        .tabs {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 8px; background: #f1f2f6; padding: 6px;
+            border-radius: 16px; margin-bottom: 16px;
+        }
+        .tab {
+            border: none; background: transparent; padding: 10px 4px;
+            border-radius: 12px; font-weight: 600; font-size: 0.9rem;
+            cursor: pointer; color: var(--muted); transition: 0.2s;
+        }
+        .tab.active {
+            background: var(--card); color: var(--primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        /* Options */
+        .options-box {
+            background: #fafafa; border: 1px solid #eee;
+            border-radius: 14px; padding: 12px; margin-bottom: 20px;
+            display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+            font-size: 0.85rem;
+        }
+        .options-box label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+        /* Result Display */
+        .result-card {
+            background: linear-gradient(135deg, #fff5f2 0%, #fff0e6 100%);
+            border: 2px dashed #ffccbc;
+            border-radius: 20px; padding: 28px 16px;
+            margin-bottom: 20px; min-height: 170px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .emoji-display { font-size: 3.5rem; margin-bottom: 8px; transition: transform 0.2s; }
+        .menu-title { font-size: 1.45rem; font-weight: 700; color: var(--text); margin: 0; line-height: 1.3; }
+        .menu-sub { font-size: 0.9rem; color: var(--primary); font-weight: 600; margin-top: 6px; }
+
+        /* Main Button */
+        .spin-btn {
+            width: 100%; padding: 16px; border: none; border-radius: 16px;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff7043 100%);
+            color: white; font-size: 1.2rem; font-weight: 700;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(255, 87, 34, 0.3);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .spin-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(255, 87, 34, 0.4); }
+        .spin-btn:active { transform: translateY(1px); }
+        .spin-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+        /* Action Row */
+        .action-row {
+            display: flex; gap: 8px; margin-top: 12px; justify-content: center;
+        }
+        .copy-btn {
+            background: #e8f5e9; color: #2e7d32; border: none;
+            padding: 8px 16px; border-radius: 10px; font-size: 0.85rem;
+            font-weight: 600; cursor: pointer; display: none;
+        }
+
+        /* History */
+        .history { margin-top: 20px; text-align: left; border-top: 1px solid #eee; padding-top: 14px; }
+        .history-title { font-size: 0.85rem; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+        .history-list { display: flex; flex-wrap: wrap; gap: 6px; }
+        .history-tag {
+            background: #f1f2f6; padding: 4px 10px; border-radius: 8px;
+            font-size: 0.8rem; color: var(--text);
+        }
+
+        /* Modal */
+        .modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            justify-content: center; align-items: center; padding: 20px; z-index: 100;
+        }
+        .modal-content {
+            background: white; width: 100%; max-width: 440px; max-height: 85vh;
+            border-radius: 20px; padding: 20px; display: flex; flex-direction: column;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .modal-body { overflow-y: auto; flex: 1; text-align: left; }
+        .add-form { display: flex; gap: 8px; margin-bottom: 14px; }
+        .add-form select, .add-form input {
+            padding: 8px 10px; border: 1px solid #ddd; border-radius: 10px; font-size: 0.9rem;
+        }
+        .add-form input { flex: 1; }
+        .add-btn {
+            background: var(--primary); color: white; border: none;
+            border-radius: 10px; padding: 0 14px; font-weight: 600; cursor: pointer;
+        }
+        .menu-item-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 10px; border-bottom: 1px solid #f1f2f6; font-size: 0.9rem;
+        }
+        .del-btn { background: #ffebee; color: #c62828; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <button class="icon-btn" onclick="openModal()">⚙️ จัดการเมนู</button>
+        <button class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊 เสียง: เปิด</button>
+    </div>
+
+    <h1>🍽️ กินอะไรดี?</h1>
+    <p class="subtitle">จบปัญหาโลกแตก มื้อนี้กินตามสั่งหรือก๋วยเตี๋ยวดี</p>
+
+    <div class="tabs">
+        <button class="tab active" onclick="setMode('all', this)">🎲 สุ่มทั้งหมด</button>
+        <button class="tab" onclick="setMode('tamsang', this)">🍳 ตามสั่ง</button>
+        <button class="tab" onclick="setMode('noodle', this)">🍜 ก๋วยเตี๋ยว</button>
+    </div>
+
+    <div class="options-box" id="optionsBox">
+        <label id="optTopping"><input type="checkbox" id="chkTopping" checked> สุ่มไข่/ท็อปปิ้ง</label>
+        <label id="optNoodleMix" style="display:none;"><input type="checkbox" id="chkNoodleMix"> มิกซ์เส้น+น้ำ+เนื้อเอง</label>
+    </div>
+
+    <div class="result-card">
+        <div class="emoji-display" id="emojiDisplay">🤔</div>
+        <h2 class="menu-title" id="menuTitle">กดปุ่มด้านล่างเพื่อเริ่มสุ่ม!</h2>
+        <div class="menu-sub" id="menuSub"></div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="startSpin()">🎰 สุ่มเมนูเลย!</button>
+
+    <div class="action-row">
+        <button class="copy-btn" id="copyBtn" onclick="copyResult()">📋 คัดลอกชื่อเมนู</button>
+    </div>
+
+    <div class="history" id="historySection" style="display:none;">
+        <div class="history-title">ประวัติที่สุ่มได้ล่าสุด:</div>
+        <div class="history-list" id="historyList"></div>
+    </div>
+</div>
+
+<!-- Modal จัดการเมนู -->
+<div class="modal" id="menuModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="margin:0;">จัดการรายการอาหาร</h3>
+            <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="add-form">
+            <select id="newType">
+                <option value="tamsang">ตามสั่ง</option>
+                <option value="noodle">ก๋วยเตี๋ยว</option>
+            </select>
+            <input type="text" id="newName" placeholder="พิมพ์ชื่อเมนูใหม่...">
+            <button class="add-btn" onclick="addMenu()">เพิ่ม</button>
+        </div>
+        <div class="modal-body" id="menuListContainer"></div>
+        <button class="icon-btn" style="margin-top:12px; width:100%;" onclick="resetDefault()">🔄 คืนค่าเมนูเริ่มต้นทั้งหมด</button>
+    </div>
+</div>
+
+<script>
+    const defaultData = {
+        tamsang: [
+            "ข้าวกะเพราหมูสับ", "ข้าวกะเพราหมูกรอบ", "ข้าวกะเพราเนื้อสับ", "ข้าวกะเพราไก่ชิ้น", "ข้าวกะเพราทะเล",
+            "ข้าวผัดหมู", "ข้าวผัดกุ้ง", "ข้าวผัดปู", "ข้าวผัดแหนม", "ข้าวผัดต้มยำทะเล",
+            "ข้าวหมูกระเทียม", "ข้าวไก่กระเทียม", "ข้าวเนื้อน้ำมันหอย", "ข้าวคะน้าหมูกรอบ",
+            "ข้าวผัดพริกแกงหมูกรอบ", "ข้าวผัดพริกแกงไก่", "ข้าวผัดผงกะหรี่ทะเล", "สุกี้แห้งรวมมิตร",
+            "ราดหน้าหมูหมัก", "ผัดซีอิ๊วหมู", "ผัดมาม่าขี้เมาทะเล", "ข้าวไข่ข้นกุ้ง", "ข้าวหมูทอดกระเทียม"
+        ],
+        toppings: ["", " + ไข่ดาว", " + ไข่เจียว", " + ไข่ข้น", " + ไข่ดาวไม่สุก", " (พิเศษ)"],
+        noodles: [
+            "ก๋วยเตี๋ยวเรือหมูน้ำตก", "ก๋วยเตี๋ยวเรือเนื้อเปื่อย", "บะหมี่เกี๊ยวหมูแดงแห้ง",
+            "ก๋วยเตี๋ยวต้มยำสุโขทัย", "เย็นตาโฟทรงเครื่อง", "ก๋วยเตี๋ยวไก่มะระ",
+            "ก๋วยจั๊บน้ำข้น", "ก๋วยเตี๋ยวคั่วไก่", "บะหมี่หมูกรอบต้มยำ", "เส้นเล็กน้ำใสลูกชิ้นปลา",
+            "ก๋วยเตี๋ยวเนื้อตุ๋น", "เกาเหลาเลือดหมู + ข้าวเปล่า", "บะหมี่เป็ดย่าง"
+        ],
+        noodleParts: {
+            noodle: ["เส้นเล็ก", "เส้นใหญ่", "เส้นหมี่ขาว", "บะหมี่เหลือง", "บะหมี่หยก", "วุ้นเส้น", "มาม่า", "เกาเหลา"],
+            soup: ["น้ำใส", "น้ำตก", "ต้มยำ", "เย็นตาโฟ", "แห้ง", "ต้มยำแห้ง"],
+            meat: ["หมูสับ+หมูชิ้น", "หมูกรอบ", "หมูแดง+เกี๊ยว", "เนื้อสด+เนื้อเปื่อย", "ไก่ฉีก", "ลูกชิ้นปลา", "รวมมิตร"]
+        }
+    };
+
+    let menuData = JSON.parse(localStorage.getItem('kinAraiDee_v1')) || JSON.parse(JSON.stringify(defaultData));
+    let currentMode = 'all';
+    let soundEnabled = true;
+    let isSpinning = false;
+    let historyItems = [];
+
+    // Web Audio API Sound
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTick(freq = 500, duration = 0.04) {
+        if (!soundEnabled) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playWin() {
+        if (!soundEnabled) return;
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+            setTimeout(() => playTick(f, 0.15), i * 80);
+        });
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('soundBtn').innerText = soundEnabled ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+    }
+
+    function setMode(mode, el) {
+        if (isSpinning) return;
+        currentMode = mode;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+
+        document.getElementById('optTopping').style.display = (mode === 'all' || mode === 'tamsang') ? 'flex' : 'none';
+        document.getElementById('optNoodleMix').style.display = (mode === 'noodle') ? 'flex' : 'none';
+    }
+
+    function getRandomItem(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateDish() {
+        let mode = currentMode;
+        if (mode === 'all') {
+            mode = Math.random() < 0.5 ? 'tamsang' : 'noodle';
+        }
+
+        if (mode === 'tamsang') {
+            const base = getRandomItem(menuData.tamsang);
+            const useTopping = document.getElementById('chkTopping').checked;
+            const topping = useTopping ? getRandomItem(menuData.toppings) : "";
+            return { emoji: '🍳', title: base + topping, sub: 'หมวด: อาหารตามสั่ง' };
+        } else {
+            const isMix = document.getElementById('chkNoodleMix').checked && currentMode === 'noodle';
+            if (isMix) {
+                const n = getRandomItem(menuData.noodleParts.noodle);
+                const s = getRandomItem(menuData.noodleParts.soup);
+                const m = getRandomItem(menuData.noodleParts.meat);
+                return { emoji: '🍜', title: `${n}${s} ${m}`, sub: 'หมวด: ก๋วยเตี๋ยวมิกซ์เอง' };
+            } else {
+                const base = getRandomItem(menuData.noodles);
+                return { emoji: '🍜', title: base, sub: 'หมวด: ก๋วยเตี๋ยว' };
+            }
+        }
+    }
+
+    function startSpin() {
+        if (isSpinning) return;
+        isSpinning = true;
+        const btn = document.getElementById('spinBtn');
+        btn.disabled = true;
+        btn.innerText = '⏳ กำลังสุ่มเมนู...';
+        document.getElementById('copyBtn').style.display = 'none';
+
+        let count = 0;
+        const totalSteps = 22;
+        const interval = setInterval(() => {
+            const temp = generateDish();
+            document.getElementById('emojiDisplay').innerText = temp.emoji;
+            document.getElementById('menuTitle').innerText = temp.title;
+            document.getElementById('menuSub').innerText = temp.sub;
+            playTick(350 + (count * 15), 0.03);
+            count++;
+
+            if (count >= totalSteps) {
+                clearInterval(interval);
+                const finalDish = generateDish();
+                document.getElementById('emojiDisplay').innerText = finalDish.emoji;
+                document.getElementById('menuTitle').innerText = finalDish.title;
+                document.getElementById('menuSub').innerText = finalDish.sub;
+                
+                playWin();
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
+                }
+
+                addHistory(finalDish.title);
+                btn.disabled = false;
+                btn.innerText = '🔄 สุ่มใหม่อีกครั้ง';
+                document.getElementById('copyBtn').style.display = 'inline-block';
+                isSpinning = false;
+            }
+        }, 65);
+    }
+
+    function addHistory(title) {
+        historyItems.unshift(title);
+        if (historyItems.length > 6) historyItems.pop();
+        document.getElementById('historySection').style.display = 'block';
+        document.getElementById('historyList').innerHTML = historyItems
+            .map(item => `<span class="history-tag">${item}</span>`).join('');
+    }
+
+    function copyResult() {
+        const text = document.getElementById('menuTitle').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copyBtn');
+            btn.innerText = '✅ คัดลอกแล้ว!';
+            setTimeout(() => btn.innerText = '📋 คัดลอกชื่อเมนู', 1500);
+        });
+    }
+
+    // Modal & Storage
+    function saveData() {
+        localStorage.setItem('kinAraiDee_v1', JSON.stringify(menuData));
+    }
+
+    function openModal() {
+        renderMenuList();
+        document.getElementById('menuModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('menuModal').style.display = 'none';
+    }
+
+    function renderMenuList() {
+        const container = document.getElementById('menuListContainer');
+        let html = '<h4 style="margin:8px 0; color:var(--primary);">🍳 อาหารตามสั่ง</h4>';
+        menuData.tamsang.forEach((item, idx) => {
+            html += `<div class="menu-item-row"><span>${item}</span><button class="del-btn" onclick="deleteMenu('tamsang', ${idx})">ลบ</button></div>`;
+        });
+        html += '<h4 style="margin:14px 0 8px; color:var(--primary);">🍜 ก๋วยเตี๋ยว</h4>';
+        menuData.noodles.forEach((item, idx) => {
+            html += `<div class="menu-item-row"><span>${item}</span><button class="del-btn" onclick="deleteMenu('noodles', ${idx})">ลบ</button></div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function addMenu() {
+        const type = document.getElementById('newType').value;
+        const name = document.getElementById('newName').value.trim();
+        if (!name) return;
+        if (type === 'tamsang') menuData.tamsang.unshift(name);
+        else menuData.noodles.unshift(name);
+        document.getElementById('newName').value = '';
+        saveData();
+        renderMenuList();
+    }
+
+    function deleteMenu(type, idx) {
+        if (menuData[type].length <= 1) return alert('ต้องเหลือไว้อย่างน้อย 1 เมนูครับ');
+        menuData[type].splice(idx, 1);
+        saveData();
+        renderMenuList();
+    }
+
+    function resetDefault() {
+        if (confirm('ต้องการคืนค่ารายการอาหารเริ่มต้นทั้งหมดใช่หรือไม่?')) {
+            menuData = JSON.parse(JSON.stringify(defaultData));
+            saveData();
+            renderMenuList();
+        }
+    }
+</script>
+</body>
+</html>
